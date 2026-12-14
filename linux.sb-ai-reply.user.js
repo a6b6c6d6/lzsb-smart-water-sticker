@@ -1,8 +1,8 @@
 ﻿// ==UserScript==
 // @name         水贴专用（Linux.sb AI 回帖助手）
 // @namespace    https://linux.sb/
-// @version      2.14.0
-// @description  在 linux.sb（烧饼社区）帖子页注入 AI 回帖助手：抓帖 → 调自定义 AI 接口（responses / chat / anthropic）→ 流式预览 → 填入回复框（不自动提交）。支持水评论 / 水回应 / 水投票、免 Key 多源联网检索、帖内链接预读、AI 自选表情包、可拖动悬浮标。详细变更见仓库 changelog。
+// @version      2.15.0
+// @description  在 linux.sb（烧饼社区）帖子页注入 AI 回帖助手：抓帖 → 调自定义 AI 接口（responses / chat / anthropic）→ 流式预览 → 填入回复框（不自动提交）。支持水评论 / 水回应 / 水投票、免 Key 多源联网检索、帖内链接预读、AI 自选表情包、可拖动悬浮标。新增「问问」帖子助手（测试中，可能有 bug，仅供尝鲜）。详细变更见仓库 changelog。
 // @author       WorkBuddy
 // @match        https://linux.sb/*
 // @grant        GM_xmlhttpRequest
@@ -821,7 +821,7 @@
   #lsb-ai-panel .lsb-ui-body { gap: 10px; background: #fff; }
 
   #lsb-ai-panel .lsb-ui-mode {
-    position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0;
     padding: 3px; border-radius: 9px; background: #f1f4f8; overflow: hidden;
   }
   #lsb-ai-panel .lsb-ui-mode .lsb-mode-btn {
@@ -832,11 +832,12 @@
   #lsb-ai-panel .lsb-ui-mode .lsb-mode-btn:hover { background: transparent !important; }
   #lsb-ai-panel .lsb-ui-mode .lsb-mode-btn.is-active { color: #24364e !important; }
   #lsb-ai-panel .lsb-ui-mode-thumb {
-    position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+    position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc(33.333% - 2px);
     border-radius: 7px; background: #fff; box-shadow: 0 2px 8px rgba(24, 34, 48, .13);
     transition: transform .24s cubic-bezier(.22, 1, .36, 1);
   }
   #lsb-ai-panel .lsb-ui-mode[data-mode="vote"] .lsb-ui-mode-thumb { transform: translateX(100%); }
+  #lsb-ai-panel .lsb-ui-mode[data-mode="ask"] .lsb-ui-mode-thumb { transform: translateX(200%); }
 
   #lsb-ai-panel .lsb-ui-vote-box { display: flex; flex-direction: column; gap: 6px; }
   #lsb-ai-panel .lsb-ui-target { padding: 8px 10px; margin: 0; font-size: 11px; border-radius: 8px; }
@@ -960,6 +961,22 @@
   #lsb-ai-panel .lsb-ai-model-run[data-state="ok"] { border-color: #c9e5d6; background: #eaf7f0; color: #2b7a55; }
   #lsb-ai-panel .lsb-ai-model-run[data-state="bad"] { border-color: #efd0d0; background: #fff1f1; color: #b34d4d; }
   #lsb-ai-panel .lsb-ai-model-state { display: none; }
+  /* 问问：对话区（复用现有配色，不引入新视觉语言） */
+  #lsb-ai-panel .lsb-ai-ask { display: flex; flex-direction: column; gap: 8px; }
+  #lsb-ai-panel .lsb-ai-ask-log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; }
+  #lsb-ai-panel .lsb-ai-ask-msg { max-width: 92%; padding: 6px 9px; border-radius: 10px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  #lsb-ai-panel .lsb-ai-ask-msg.is-user { align-self: flex-end; background: #2563eb; color: #fff; }
+  #lsb-ai-panel .lsb-ai-ask-msg.is-bot { align-self: flex-start; background: #f3f4f6; color: #1f2937; border: 1px solid #e5e7eb; }
+  #lsb-ai-panel .lsb-ai-ask-msg.is-err { align-self: flex-start; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+  #lsb-ai-panel .lsb-ai-ask-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  #lsb-ai-panel .lsb-ai-ask-chip { border: 1px solid #d1d5db; background: #fff; color: #4b5563; border-radius: 999px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+  #lsb-ai-panel .lsb-ai-ask-chip:hover { background: #f3f4f6; }
+  #lsb-ai-panel .lsb-ai-ask-row { display: flex; gap: 6px; }
+  #lsb-ai-panel .lsb-ai-ask-row input { flex: 1; min-width: 0; }
+  #lsb-ai-panel .lsb-ai-ask-src { font-size: 11px; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 8px; padding: 4px 8px; background: #fafbfc; }
+  #lsb-ai-panel .lsb-ai-ask-src summary { cursor: pointer; color: #4b5563; }
+  #lsb-ai-panel .lsb-ai-ask-src-body { margin-top: 4px; white-space: pre-wrap; word-break: break-all; line-height: 1.5; }
+
   @media (prefers-reduced-motion: reduce) {
     #lsb-ai-panel .lsb-ui-mode-thumb,
     #lsb-ai-panel .lsb-ui-settings { transition: none; }
@@ -1547,6 +1564,18 @@
     return urls;
   }
 
+  // 站内跳转页 /jump?to=<encoded>&sig=…：解出真实目标，别把提示页当正文
+  function decodeJumpUrl(u) {
+    try {
+      const url = new URL(u, location.href);
+      if (url.hostname === location.hostname && url.pathname === '/jump') {
+        const to = url.searchParams.get('to');
+        if (to && /^https?:\/\//i.test(to)) return to;
+      }
+    } catch (e) { /* 保持原样 */ }
+    return u;
+  }
+
   // 收集正文里的链接（含站内主题链接）：生成前按需抓正文，见 fetchLinkPreviews
   // 返回 { url, text }：text 是锚文本，挑选模型要靠它判断值不值得看
   function collectLinks(contentNode) {
@@ -1557,7 +1586,7 @@
       if (href.startsWith('//')) href = 'https:' + href;
       else if (href.startsWith('/')) href = location.origin + href;
       else if (!/^https?:\/\//i.test(href)) return;
-      out.push({ url: href, text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) });
+      out.push({ url: decodeJumpUrl(href), text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) });
     });
     return out;
   }
@@ -1830,7 +1859,7 @@
     let url;
     try { url = new URL(u, location.href); } catch (e) { return false; }
     if (!/^https?:$/.test(url.protocol)) return false;
-    if (url.href.replace(/#.*$/, '') === location.href.replace(/#.*$/, '')) return false;
+    if (url.hostname === location.hostname) return false; // 站内链接不预读：正文已经在手，跳转页也拿不到东西
     if (/\/app\/upload\/sticker_pack\//i.test(url.href)) return false;
     if (/\.(png|jpe?g|gif|webp|svg|ico|bmp|pdf|zip|rar|7z|tar|gz|mp4|mp3|wav|exe|apk|dmg|woff2?)(\?|$)/i.test(url.pathname)) return false;
     return true;
@@ -1866,13 +1895,13 @@
   }
 
   // 候选超过 max 时让挑选模型决定看哪几个；失败/没结果就退回前 max 个
-  async function pickLinkTargets(cfg, links, max) {
-    if (links.length <= max) return links.slice(0, max);
+  async function pickLinkTargets(cfg, links, max, threadText) {
+    if (!links.length) return [];
     const pickCfg = resolvePickModelConfig(cfg);
     const list = links.map((it, k) => '[' + (k + 1) + '] ' + it.url + (it.text ? ('（' + it.text + '）') : '')).join('\n');
     const req = buildRequest(pickCfg, {
-      system: '你是链接筛选助手。从论坛帖子的链接里挑出最值得抓正文来辅助回帖的：官方项目页、文档、新闻原文优先；登录页、图片、纯首页、与本帖无关的跳过。',
-      userContent: '共 ' + links.length + ' 个链接，最多选 ' + max + ' 个。只输出 JSON {"pick":[序号,...]}，不要输出其它文字；都不值得就 {"pick":[]}。\n\n' + list,
+      system: '你是链接筛选助手。根据帖子内容判断：这些链接里哪些值得抓正文来辅助理解或回答。官方项目页、文档、新闻原文优先；登录页、图片、纯首页、与本帖无关的跳过。',
+      userContent: '帖子内容（截断）：\n' + String(threadText || '').slice(0, 2000) + '\n\n链接清单（最多选 ' + max + ' 个）：\n' + list + '\n\n只输出 JSON {"pick":[序号,...]}，不要输出其它文字；都不值得就 {"pick":[]}。',
       images: undefined,
       tools: undefined
     });
@@ -1931,11 +1960,11 @@
   }
 
   // 生成前调用：开关关着 / 没链接 / 全失败都只记日志，不阻断生成
-  async function prepareLinkBlock(cfg, links) {
+  async function prepareLinkBlock(cfg, links, threadText) {
     if (!cfg.enableLinkPreview || !links || !links.length) return '';
     const useful = links.filter((it) => isUsefulLink(typeof it === 'string' ? it : it.url));
     if (!useful.length) return '';
-    const picked = await pickLinkTargets(cfg, useful, 3);
+    const picked = await pickLinkTargets(cfg, useful, 3, threadText);
     if (!picked.length) {
       appendLog('链接预读：AI 判断这些链接都不值得看，已跳过', 'kw');
       return '';
@@ -2952,6 +2981,19 @@
             reject(new Error('Google 中转/同意页未解析出原站链接，保留摘要'));
             return;
           }
+          // 站内 /jump?to= 跳转提示页：解出目标再抓，别把提示页当正文
+          try {
+            const fu = new URL(resp.finalUrl || url, location.href);
+            if (fu.hostname === location.hostname && fu.pathname === '/jump') {
+              const to = fu.searchParams.get('to');
+              if (to && /^https?:\/\//i.test(to) && depth < 2) {
+                fetchPageTextAt(to, t, depth + 1).then(resolve, reject);
+                return;
+              }
+              reject(new Error('跳转提示页，未取到目标地址'));
+              return;
+            }
+          } catch (e) { /* 解析失败按普通页处理 */ }
           const effZhihu = /(^|\.)zhihu\.com$/i.test(effHost);
           const effToutiao = /(^|\.)toutiao\.com$/i.test(effHost);
           // WAF 反爬壳识别：雪球 _waf_*、网宿 acw_sc__v2 等返回的是混淆 JS（写 cookie 挑战），
@@ -4890,6 +4932,7 @@
           <span class="lsb-ui-mode-thumb"></span>
           <button type="button" class="lsb-mode-btn is-active" data-mode="comment">💬 水评论</button>
           <button type="button" class="lsb-mode-btn" data-mode="vote">🗳️ 水投票</button>
+          <button type="button" class="lsb-mode-btn" data-mode="ask">问问</button>
         </div>
 
         <div class="lsb-ui-vote-box" id="lsb-ai-vote-box" style="display:none">
@@ -4910,6 +4953,20 @@
         <div class="lsb-ui-idea-hint">
           <span>会带着当前帖子和目标评论作为背景</span>
           <button type="button" id="lsb-ai-idea-clear">清空</button>
+        </div>
+
+        <div class="lsb-ai-ask" id="lsb-ai-ask" style="display:none">
+          <div class="lsb-ai-ask-log" id="lsb-ai-ask-log"></div>
+          <div class="lsb-ai-ask-chips" id="lsb-ai-ask-chips">
+            <button type="button" class="lsb-ai-ask-chip" data-q="总结一下这个帖子">总结本帖</button>
+            <button type="button" class="lsb-ai-ask-chip" data-q="这个帖子在讨论什么">讲了啥</button>
+            <button type="button" class="lsb-ai-ask-chip" data-q="核实一下帖子里的关键说法是否准确">核实一下</button>
+            <button type="button" class="lsb-ai-ask-chip" data-q="这帖有什么坑或风险">有什么坑</button>
+          </div>
+          <div class="lsb-ai-ask-row">
+            <input class="lsb-ai-input" id="lsb-ai-ask-input" type="text" placeholder="问点什么，比如「xxx 是什么」" autocomplete="off">
+            <button type="button" class="lsb-ai-btn lsb-ai-btn-primary" id="lsb-ai-ask-send">问</button>
+          </div>
         </div>
 
         <div class="lsb-ui-actions">
@@ -5422,6 +5479,19 @@
     document.getElementById('lsb-ai-prompt-editor').addEventListener('click', (e) => {
       if (e.target.id === 'lsb-ai-prompt-editor') closePromptEditor();
     });
+    // 问问：发送 / 回车 / 快捷问
+    const askSendBtn = document.getElementById('lsb-ai-ask-send');
+    const askInputEl = document.getElementById('lsb-ai-ask-input');
+    if (askSendBtn) askSendBtn.addEventListener('click', () => { if (askInputEl) askAssistant(askInputEl.value); });
+    if (askInputEl) askInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askAssistant(askInputEl.value); }
+    });
+    const askChips = document.getElementById('lsb-ai-ask-chips');
+    if (askChips) askChips.addEventListener('click', (e) => {
+      const chip = e.target.closest ? e.target.closest('.lsb-ai-ask-chip') : null;
+      if (chip) askAssistant(chip.getAttribute('data-q'));
+    });
+
     refreshPersonaSelect();
   }
 
@@ -5983,7 +6053,7 @@
       const persona = getActivePrompt();
       const idea = getUserIdea();
       const stickerItems = await prepareStickerItems(cfg);
-      const linkBlock = await prepareLinkBlock(cfg, scraped.links);
+      const linkBlock = await prepareLinkBlock(cfg, scraped.links, scraped.text);
       const genCfg = Object.assign({}, cfg, {
         systemPrompt: withUserIdeaSystemPrompt((persona.systemPrompt || cfg.systemPrompt) + stickerClause(stickerItems), idea)
       });
@@ -6060,7 +6130,7 @@
 
     try {
       const idea = getUserIdea();
-      const linkBlock = await prepareLinkBlock(cfg, scraped.links);
+      const linkBlock = await prepareLinkBlock(cfg, scraped.links, scraped.text);
       const userContent = withUserIdeaContent(buildReplyUserContent(scraped.text, scraped.hasMention, {
         username: target.username,
         floor: target.floor,
@@ -6543,40 +6613,318 @@
     fillEditor(reason);
   }
   function switchMode(mode) {
-    if (mode !== 'vote') mode = 'comment';
+    if (mode !== 'vote' && mode !== 'ask') mode = 'comment';
     const changed = (mode !== currentMode);
     currentMode = mode;
     document.querySelectorAll('#lsb-ai-mode-switch .lsb-mode-btn').forEach(b =>
       b.classList.toggle('is-active', b.getAttribute('data-mode') === mode));
     const modeSwitchEl = document.getElementById('lsb-ai-mode-switch');
     if (modeSwitchEl) modeSwitchEl.setAttribute('data-mode', mode);
+    const isVote = mode === 'vote';
+    const isAsk = mode === 'ask';
     // 切换模式：清掉可能残留的另一模式产物，避免串料（评论草稿≠投票理由草稿）
     if (changed) {
       if (previewEl) { previewEl.value = ''; resizePreview(); previewEl.classList.remove('lsb-success'); }
       lastVoteDecision = null;
       replyPrefix = '';
-      if (mode === 'vote') clearTarget();
-      setStatus('已切换至「' + (mode === 'vote' ? '水投票（精华评议）' : '水评论') + '」模式，原预览内容已清空', 'info');
+      if (isVote || isAsk) clearTarget();
+      setStatus('已切换至「' + (isVote ? '水投票（精华评议）' : (isAsk ? '问问（帖子助手）' : '水评论')) + '」模式' + (isAsk ? '' : '，原预览内容已清空'), 'info');
     }
     const voteBox = document.getElementById('lsb-ai-vote-box');
     const targetBox = document.getElementById('lsb-ai-target-info');
     const scopeRow = document.getElementById('lsb-ai-scope-row');
     const scopeTip = document.getElementById('lsb-ai-scope-tip');
-    if (voteBox) voteBox.style.display = (mode === 'vote') ? '' : 'none';
-    if (targetBox) targetBox.style.display = (mode === 'vote') ? 'none' : '';
-    if (scopeRow) scopeRow.style.display = (mode === 'vote') ? 'none' : '';
-    if (scopeTip) scopeTip.style.display = (mode === 'vote') ? 'none' : '';
+    if (voteBox) voteBox.style.display = isVote ? '' : 'none';
+    if (targetBox) targetBox.style.display = (isVote || isAsk) ? 'none' : '';
+    if (scopeRow) scopeRow.style.display = (isVote || isAsk) ? 'none' : '';
+    if (scopeTip) scopeTip.style.display = (isVote || isAsk) ? 'none' : '';
     const fillBtn = document.getElementById('lsb-ai-fill');
-    if (fillBtn) fillBtn.textContent = (mode === 'vote') ? '只选投票选项（不填理由 / 不提交）' : '填入编辑器';
+    if (fillBtn) fillBtn.textContent = isVote ? '只选投票选项（不填理由 / 不提交）' : '填入编辑器';
     const reasonFillBtn = document.getElementById('lsb-ai-vote-reason-fill');
-    if (reasonFillBtn) reasonFillBtn.classList.toggle('lsb-hidden', mode !== 'vote');
+    if (reasonFillBtn) reasonFillBtn.classList.toggle('lsb-hidden', !isVote);
     const previewLabel = document.getElementById('lsb-ai-preview-label');
-    if (previewLabel) previewLabel.textContent = (mode === 'vote') ? '投票理由草稿（选填，可编辑）' : '回复预览（可编辑）';
-    if (previewEl) previewEl.placeholder = (mode === 'vote')
+    if (previewLabel) previewLabel.textContent = isVote ? '投票理由草稿（选填，可编辑）' : '回复预览（可编辑）';
+    if (previewEl) previewEl.placeholder = isVote
       ? '理由不是必需项。AI 可生成草稿，是否填入由你手动决定'
-      : '生成的回复将显示在此处，可手动修改';    updateGenerateBtnText();
-    if (mode === 'vote') refreshVoteInfo();
+      : '生成的回复将显示在此处，可手动修改';
+    // 问问模式：收起回帖相关控件，只留对话
+    const askBox = document.getElementById('lsb-ai-ask');
+    if (askBox) askBox.style.display = isAsk ? '' : 'none';
+    const ideaLabel = document.querySelector('#lsb-ai-panel label[for="lsb-ai-idea"]');
+    const ideaHint = document.querySelector('#lsb-ai-panel .lsb-ui-idea-hint');
+    const actions = document.querySelector('#lsb-ai-panel .lsb-ui-actions');
+    const previewHead = document.querySelector('#lsb-ai-panel .lsb-ui-preview-head');
+    const fillActions = document.querySelector('#lsb-ai-panel .lsb-ui-fill-actions');
+    [ideaLabel, ideaEl, ideaHint, actions, previewHead, previewEl, fillActions].forEach((el) => {
+      if (el) el.style.display = isAsk ? 'none' : '';
+    });
+    updateGenerateBtnText();
+    if (isVote) refreshVoteInfo();
+    if (isAsk) {
+      const askInput = document.getElementById('lsb-ai-ask-input');
+      if (askInput) askInput.focus();
+    }
   }
+
+  /* ============================================================
+   * 9.5 问问（帖子助手：总结 / 解释 / 核实）
+   * ============================================================ */
+
+  let askHistory = [];
+  let askBusy = false;
+  let askCtx = { key: '', text: '', linkBlock: '' };
+
+  function askKey() { return location.pathname + location.search; }
+
+  function resetAsk(clearLog) {
+    askHistory = [];
+    askCtx = { key: '', text: '', linkBlock: '' };
+    if (clearLog) {
+      const log = document.getElementById('lsb-ai-ask-log');
+      if (log) log.textContent = '';
+    }
+  }
+
+  function appendAskMsg(role, text) {
+    const log = document.getElementById('lsb-ai-ask-log');
+    if (!log) return null;
+    const div = document.createElement('div');
+    div.className = 'lsb-ai-ask-msg ' + (role === 'user' ? 'is-user' : (role === 'err' ? 'is-err' : 'is-bot'));
+    div.textContent = text || '';
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  // 帖子上下文缓存：同一页面只抓一次（换帖时 resetAsk 清掉）
+  async function getAskContext(cfg) {
+    const key = askKey();
+    if (askCtx.key === key && askCtx.text) return askCtx;
+    const scraped = scrapePosts('all', true, cfg.maxContextChars, false);
+    const linkBlock = await prepareLinkBlock(cfg, scraped.links, scraped.text);
+    askCtx = { key: key, text: scraped.text, linkBlock: linkBlock };
+    return askCtx;
+  }
+
+  // 判断要不要联网：模型只输出 {"need_search":true,"queries":["..."]}
+  
+
+  
+
+  // 轻量联网：搜 1-2 个词，合并去重，深抓前 2 条
+  
+
+  // 对话里的检索明细：小折叠条，不弹大过程窗
+  function appendAskSearchInfo(summary, detail) {
+    const log = document.getElementById('lsb-ai-ask-log');
+    if (!log) return;
+    const box = document.createElement('details');
+    box.className = 'lsb-ai-ask-src';
+    const sum = document.createElement('summary');
+    sum.textContent = summary;
+    const body = document.createElement('div');
+    body.className = 'lsb-ai-ask-src-body';
+    body.textContent = String(detail || '').replace(/https?:\/\/news\.google\.com\/\S+/g, 'news.google.com（中转）');
+    box.appendChild(sum);
+    box.appendChild(body);
+    log.appendChild(box);
+    log.scrollTop = log.scrollHeight;
+  }
+
+    // 短 URL：GN 中转壳只显示主机名
+  function shortUrl(u) {
+    try {
+      const url = new URL(u);
+      if (/(^|\.)news\.google\.com$/i.test(url.hostname)) return 'news.google.com（中转）';
+      const path = url.pathname.length > 40 ? url.pathname.slice(0, 40) + '…' : url.pathname;
+      return url.hostname + path;
+    } catch (e) { return String(u); }
+  }
+
+  // 问问的系统提示词：日期 + 证据规则 + 联网状态
+  function buildAskSystem(netState) {
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const todayStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const netNote = netState === 'off'
+      ? '本次未开启联网，无法查证最新信息。涉及时效内容必须明确说「没联网，无法确认最新情况」，不得用训练数据冒充最新。'
+      : (netState === 'empty'
+        ? '本次联网搜索没有返回可用结果。涉及时效内容必须说「没查到最新消息」，不得编造。'
+        : (netState === 'ok'
+          ? '下面附有联网查到的资料。引用时要说明是查到的，不要说成帖子内容；资料可能是旧新闻，先看日期，别把旧价格当现价。'
+          : '本次判断不需要联网；若回答涉及最新信息而你没有把握，要明确说明不确定。'));
+    return '今天是 ' + todayStr + '。你是一个论坛帖子助手，回答用户关于当前帖子的提问。要求：1) 基于给出的帖子内容和链接正文回答；2) 引用外部资料时必须说明是查到的，不要假装是帖子写的；3) 不确定就直说，不要编；4) 中文、简洁，必要时分点；5) 不要反问用户；6) 不要写「截至 20xx 年」这类过期时间点，除非资料里明确写了该时间；7) 价格/参数/政策这类事实问题，只把官方页面或一手来源当依据，新闻标题和摘要只能当线索，不能据此下「诈骗/造假」这种结论，没有一手来源就说明「没查到官方信息」；8) 区分「事实」「推断」「建议」，不要把推断写成事实。\n【联网状态】' + netNote;
+  }
+
+  // 最终回答（流式）
+  async function runAskAnswer(cfg, question, threadText, linkBlock, searchBlock, netState, history, onProgress, hooks) {
+    const progress = onProgress || function () {};
+    const sys = buildAskSystem(netState);
+    const userContent = '【帖子内容】\n' + threadText + (linkBlock || '') + (searchBlock || '') +
+      (history ? ('\n\n【对话历史】\n' + history) : '') + '\n\n【当前问题】\n' + question;
+    const req = buildRequest(cfg, { system: sys, userContent: userContent, images: undefined, tools: undefined });
+    const stream = hooks && typeof hooks.onToken === 'function';
+    progress('正在回答…');
+    if (stream) {
+      if (typeof hooks.onReset === 'function') { try { hooks.onReset(); } catch (e) { /* 忽略 */ } }
+      const r = await stopRace(sendRequestStream(req, hooks.onToken, hooks.onRetry, hooks.onReset));
+      return { text: applyStickerMarkdown(stripThinkingBlocks(r.text), []) };
+    }
+    const r = await stopRace(sendRequest(req));
+    return { text: applyStickerMarkdown(stripThinkingBlocks(r.text), []) };
+  }
+
+  // 问问的联网：与水评论同一套编排（规划 → 分批并行搜 → AI 全局挑选 → 深抓 → 回答）
+  async function agentAskAnswer(cfg, question, threadText, linkBlock, history, onProgress, hooks) {
+    const progress = onProgress || function () {};
+    progress('正在分析问题、提炼搜索词…');
+    const planReq = buildRequest(cfg, {
+      system: '你是搜索规划助手。根据用户的问题和帖子背景，判断需不需要联网，并提炼 1-3 组搜索词。直接输出 JSON 数组，元素为 {"kw":"精准词","fallback":"泛化词"}；不需要联网就输出 []。搜索词不要带年份（除非问题明确指定），优先「官方/官网 + 关键名词」。问题涉及最新/价格/发布/版本/核实等时效内容时，必须给出搜索词。',
+      userContent: '帖子背景（截断）：\n' + String(threadText || '').slice(0, 4000) + '\n\n用户问题：' + question,
+      images: undefined,
+      tools: undefined
+    });
+    const planRes = await stopRace(sendRequest(planReq, (n, max, e, wait) => progress('规划失败（' + e.message + '），' + (wait / 1000) + 's 后重试 ' + n + '/' + max + '…', 'warn')));
+    checkStop();
+    let pairs = parsePairs(planRes.text).slice(0, 3);
+    if (!pairs.length) {
+      const TIME_SENSITIVE = /最新|现在|目前|今年|最近|发布|上市|开卖|价格|多少钱|版本|核实|真的吗|什么时候|多久/;
+      if (TIME_SENSITIVE.test(question)) {
+        pairs = [{ kw: question.replace(/[？?！!。]+$/g, '').slice(0, 40), fallback: '' }];
+        progress('命中时效性关键词，强制联网', 'warn');
+      }
+    }
+    if (!pairs.length) {
+      const r = await runAskAnswer(cfg, question, threadText, linkBlock, '', 'none', history, progress, hooks);
+      return { text: r.text, searched: false, count: 0, deep: 0, tip: '' };
+    }
+
+    // 分批并行搜（每词 kw + fallback）
+    const queries = [];
+    pairs.forEach((p) => {
+      queries.push({ label: p.kw, query: p.kw });
+      if (p.fallback && p.fallback !== p.kw) queries.push({ label: p.kw + '（泛化）', query: p.fallback });
+    });
+    const BATCH = 3;
+    const candRows = [];
+    const seen = Object.create(null);
+    for (let i = 0; i < queries.length; i += BATCH) {
+      checkStop();
+      const batch = queries.slice(i, i + BATCH);
+      progress('联网搜索中：第 ' + (Math.floor(i / BATCH) + 1) + '/' + Math.ceil(queries.length / BATCH) + ' 批…');
+      const results = await stopRace(Promise.all(batch.map((q) => clientWebSearch(cfg, q.query).catch((e) => {
+        if (e && e.aborted) throw e;
+        return { items: [] };
+      }))));
+      results.forEach((r, k) => {
+        const wordIdx = i + k;
+        (r.items || []).forEach((it, j) => {
+          const key = 'S' + wordIdx + '-' + j;
+          const url = normalizeUrl(it.url || '');
+          if (!url || seen[url]) return;
+          seen[url] = 1;
+          candRows.push({ key: key, label: batch[k].label, wordIdx: wordIdx, title: it.title || '', url: url, snippet: it.snippet || '', date: it.date || '' });
+        });
+      });
+    }
+    if (!candRows.length) {
+      const r = await runAskAnswer(cfg, question, threadText, linkBlock, '', 'empty', history, progress, hooks);
+      return { text: r.text, searched: true, count: 0, deep: 0, tip: '没搜到结果' };
+    }
+
+    // AI 全局挑选 + 深抓
+    progress('AI 从 ' + candRows.length + ' 条里挑值得看正文的…');
+    const picked = await stopRace(pickGlobal(cfg, candRows, pairs.length));
+    checkStop();
+    const targets = (picked && picked.length) ? picked : candRows.slice(0, 3).map((c) => c.key);
+    const byKey = Object.create(null);
+    candRows.forEach((c) => { byKey[c.key] = c; });
+    const pages = [];
+    for (const key of targets.slice(0, 4)) {
+      const c = byKey[key];
+      if (!c) continue;
+      try {
+        const txt = await stopRace(fetchPageText(c.url, 12));
+        checkStop();
+        if (txt) pages.push({ title: c.title, url: c.url, text: txt.slice(0, 3000) });
+      } catch (e) {
+        if (e && e.aborted) throw e;
+      }
+    }
+
+    const top = candRows.slice(0, 6);
+    const block = '\n\n【联网查到的资料（第三方，供核实，不是帖子内容）】\n' +
+      top.map((c, i) => '[' + (i + 1) + '] ' + c.title + '\n' + shortUrl(c.url) + '\n' + String(c.snippet || '').slice(0, 200)).join('\n\n') +
+      (pages.length ? ('\n\n【抓到的正文】\n' + pages.map((p, i) => '[' + (i + 1) + '] ' + shortUrl(p.url) + '\n' + p.text).join('\n\n')) : '');
+    const tip = top.map((c, i) => '[' + (i + 1) + '] ' + c.title + '\n' + shortUrl(c.url)).join('\n');
+    const r = await runAskAnswer(cfg, question, threadText, linkBlock, block, 'ok', history, progress, hooks);
+    return { text: r.text, searched: true, count: top.length, deep: pages.length, tip: tip };
+  }
+
+  async function askAssistant(question) {
+    const q = String(question || '').trim();
+    if (!q || askBusy) return;
+    if (generateBtn && generateBtn.disabled) { setStatus('正在生成回复，等它结束再问', 'warn'); return; }
+    const cfg = readConfigFromUI();
+    const err = validateConfig(cfg);
+    if (err) { setStatus(err, 'error'); openSettings('basic'); return; }
+    askBusy = true;
+    const input = document.getElementById('lsb-ai-ask-input');
+    if (input) input.value = '';
+    appendAskMsg('user', q);
+    const bubble = appendAskMsg('bot', '');
+    const setText = (s) => {
+      if (!bubble) return;
+      bubble.textContent = s;
+      const log = document.getElementById('lsb-ai-ask-log');
+      if (log) log.scrollTop = log.scrollHeight;
+    };
+    const hooks = {
+      onToken: (d) => {
+        if (!bubble) return;
+        bubble.textContent += d;
+        const log = document.getElementById('lsb-ai-ask-log');
+        if (log) log.scrollTop = log.scrollHeight;
+      },
+      onReset: () => setText(''),
+      onRetry: (n, max, e, wait) => setText('（生成失败，' + (wait / 1000) + 's 后重试 ' + n + '/' + max + '）')
+    };
+    const progress = (msg, kind) => {
+      appendLog(msg, kind || 'kw');
+      setText('（' + msg + '）');
+    };
+    try {
+      resetStop();
+      setText('（正在读帖…）');
+      const ctx = await getAskContext(cfg);
+      const history = askHistory.slice(-6).map((m) => (m.role === 'user' ? '用户：' : '助手：') + m.text).join('\n');
+      let res;
+      if (cfg.enableSearch) {
+        res = await agentAskAnswer(cfg, q, ctx.text, ctx.linkBlock, history, progress, hooks);
+        if (res.searched) {
+          appendAskSearchInfo('联网：' + (res.count ? ('搜到 ' + res.count + ' 条，深抓 ' + res.deep + ' 条') : '没搜到结果'), res.tip || '');
+        }
+      } else {
+        const r = await runAskAnswer(cfg, q, ctx.text, ctx.linkBlock, '', 'off', history, progress, hooks);
+        res = { text: r.text, searched: false, count: 0, deep: 0, tip: '' };
+      }
+      const answer = res.text;
+      setText(answer);
+      askHistory.push({ role: 'user', text: q }, { role: 'assistant', text: answer });
+      if (askHistory.length > 20) askHistory = askHistory.slice(-20);
+    } catch (e) {
+      if (e && e.aborted) {
+        setText('（已停止）');
+      } else {
+        if (bubble) bubble.className = 'lsb-ai-ask-msg is-err';
+        setText('出错了：' + ((e && e.message) || e));
+      }
+    } finally {
+      askBusy = false;
+      resetStop();
+    }
+  }
+
 
   /* ============================================================
    * 10. 初始化与错误处理
@@ -6617,6 +6965,7 @@
         replyPrefix = '';
         lastVoteDecision = null;
         pendingResume = null; // 旧帖的续跑存档没有任何意义
+        resetAsk(true); // 问问的对话与上下文也属于上一帖
         if (previewEl) {
           previewEl.value = '';
           previewEl.classList.remove('lsb-success');
